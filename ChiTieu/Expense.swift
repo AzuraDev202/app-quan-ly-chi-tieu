@@ -7,12 +7,38 @@ final class Expense {
     var amount: Int64
     var day: Date
     var createdAt: Date
+    var room: String?
 
-    init(title: String, amount: Int64, day: Date) {
+    init(title: String, amount: Int64, day: Date, room: String? = nil) {
         self.title = title
         self.amount = amount
         self.day = day
         self.createdAt = .now
+        self.room = room
+    }
+}
+
+enum ExpenseRoomFilter: Hashable {
+    case all
+    case unassigned
+    case room(String)
+
+    init(room: String?) {
+        if let room, !room.isEmpty {
+            self = .room(room.folding(options: .caseInsensitive, locale: ExpenseCalendar.locale))
+        } else {
+            self = .unassigned
+        }
+    }
+
+    static func normalizedName(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+            .precomposedStringWithCanonicalMapping
+    }
+
+    func includes(_ expense: Expense) -> Bool {
+        self == .all || self == ExpenseRoomFilter(room: expense.room)
     }
 }
 
@@ -23,6 +49,7 @@ enum ExpenseCalendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = locale
         calendar.timeZone = timeZone
+        calendar.firstWeekday = 2
         return calendar
     }()
 
@@ -44,7 +71,7 @@ enum ExpenseCalendar {
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = timeZone
-        formatter.dateFormat = "EEEE, dd/MM"
+        formatter.dateFormat = "EEEE, dd/MM/yyyy"
         let label = formatter.string(from: date)
         return label.prefix(1).uppercased(with: locale) + String(label.dropFirst())
     }
@@ -54,32 +81,33 @@ enum ExpenseCalendar {
     }
 }
 
-struct ExpenseDay: Identifiable {
-    var id: Date { date }
-    let date: Date
-    let expenses: [Expense]
-
-    var total: Decimal {
-        expenses.reduce(Decimal.zero) { $0 + Decimal($1.amount) }
-    }
-}
-
 struct ExpenseMonth {
-    let days: [ExpenseDay]
-    let count: Int
+    let calendarDays: [Date?]
+    let expensesByDay: [Date: [Expense]]
     let total: Decimal
 
     init(containing date: Date, expenses: [Expense]) {
         let calendar = ExpenseCalendar.calendar
-        let month = calendar.dateInterval(of: .month, for: date)
-        let monthlyExpenses = expenses.filter { expense in
-            guard let month else { return false }
-            return expense.day >= month.start && expense.day < month.end
+        guard let month = calendar.dateInterval(of: .month, for: date),
+              let dates = calendar.range(of: .day, in: .month, for: date) else {
+            calendarDays = []
+            expensesByDay = [:]
+            total = .zero
+            return
         }
-        let grouped = Dictionary(grouping: monthlyExpenses) { calendar.startOfDay(for: $0.day) }
-        days = grouped.map { ExpenseDay(date: $0.key, expenses: $0.value) }
-            .sorted { $0.date > $1.date }
-        count = monthlyExpenses.count
-        total = monthlyExpenses.reduce(Decimal.zero) { $0 + Decimal($1.amount) }
+
+        let startWeekday = calendar.component(.weekday, from: month.start)
+        let leadingDays = (startWeekday - calendar.firstWeekday + 7) % 7
+        let days = dates.map { calendar.date(byAdding: .day, value: $0 - dates.lowerBound, to: month.start) }
+        let trailingDays = (7 - (leadingDays + days.count) % 7) % 7
+        calendarDays = Array(repeating: nil, count: leadingDays) + days + Array(repeating: nil, count: trailingDays)
+
+        let monthlyExpenses = expenses.filter { $0.day >= month.start && $0.day < month.end }
+        expensesByDay = Dictionary(grouping: monthlyExpenses) { calendar.startOfDay(for: $0.day) }
+        total = Self.total(for: monthlyExpenses)
+    }
+
+    static func total(for expenses: [Expense]) -> Decimal {
+        expenses.reduce(Decimal.zero) { $0 + Decimal($1.amount) }
     }
 }

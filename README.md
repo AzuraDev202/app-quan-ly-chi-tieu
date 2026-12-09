@@ -1,13 +1,13 @@
 # App quản lý chi tiêu
 
-Ứng dụng iPhone bằng SwiftUI để ghi khoản chi theo ngày và xem tổng chi tháng. Ứng dụng dùng tiếng Việt, hiển thị số tiền bằng VND và lưu dữ liệu trên thiết bị bằng SwiftData.
+Ứng dụng iPhone bằng SwiftUI để ghi chi phí từng căn trọ theo ngày và xem tổng chi theo tháng. Ứng dụng dùng tiếng Việt, hiển thị số tiền bằng VND và lưu dữ liệu trên thiết bị bằng SwiftData.
 
 ## Sử dụng
 
-- Nhấn **Thêm khoản chi** rồi nhập nội dung, số tiền nguyên dương và ngày chi.
-- Danh sách nhóm các khoản chi theo ngày và hiển thị tổng của mỗi ngày.
-- Dùng hai mũi tên trên thẻ tổng chi để xem tháng trước hoặc tháng sau. Tổng tháng cập nhật sau mỗi lần thêm, sửa hoặc xóa.
-- Chạm vào khoản chi để sửa, hoặc vuốt sang trái để xóa.
+- Chọn ngày trên **Lịch chi phí**. Dấu chấm đánh dấu những ngày có khoản chi theo bộ lọc hiện tại.
+- Nhấn **Thêm khoản chi** rồi chọn hoặc nhập tên căn/phòng, nội dung và số tiền. Ngày chi mặc định là ngày đang chọn trên lịch.
+- Lọc theo một căn/phòng để xem các khoản chi và tổng chi ngày, tổng chi tháng của căn đó. Chọn **Tất cả căn / phòng** để xem tổng chung.
+- Chạm vào khoản chi để sửa hoặc vuốt sang trái để xóa. Khoản đã lưu từ phiên bản trước nằm ở mục **Chưa gán căn** cho đến khi bạn gán vào một căn/phòng.
 
 ## Chạy trên iPhone
 
