@@ -1,9 +1,11 @@
+import Foundation
 import SwiftData
 import SwiftUI
 import UIKit
 
 struct ExpenseListView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: [
         SortDescriptor(\Expense.day, order: .reverse),
         SortDescriptor(\Expense.createdAt, order: .reverse)
@@ -22,6 +24,7 @@ struct ExpenseListView: View {
             : UIColor(red: 0.03, green: 0.38, blue: 0.30, alpha: 1)
     })
     private let weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+    private let previewLimit = 3
 
     private var rooms: [String] {
         var names: [ExpenseRoomFilter: String] = [:]
@@ -57,8 +60,15 @@ struct ExpenseListView: View {
                             .foregroundStyle(.secondary)
                             .padding(.vertical, 4)
                     }
-                    ForEach(dayExpenses) { expense in
+                    ForEach(dayExpenses.prefix(previewLimit)) { expense in
                         expenseRow(expense)
+                    }
+                    if dayExpenses.count > previewLimit {
+                        NavigationLink(value: ExpenseDaySelection(day: selectedDay, filter: roomFilter)) {
+                            Text("Xem cả \(dayExpenses.count) khoản chi")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(accent)
+                        }
                     }
                 } header: {
                     dayHeader(dayExpenses)
@@ -66,6 +76,11 @@ struct ExpenseListView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Lịch chi phí")
+            .navigationDestination(for: ExpenseDaySelection.self) { selection in
+                ExpenseDayDetail(selection: selection, accent: accent) {
+                    expenseRow($0, showsRoom: false)
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button {
                     editor = Editor(expense: nil, day: selectedDay)
@@ -200,6 +215,7 @@ struct ExpenseListView: View {
     private func dayButton(_ day: Date, expenses: [Expense]) -> some View {
         let isSelected = day == selectedDay
         let isToday = day == ExpenseCalendar.today
+        let count = expenses.count
         return Button {
             selectedDay = day
         } label: {
@@ -207,9 +223,15 @@ struct ExpenseListView: View {
                 Text(String(ExpenseCalendar.calendar.component(.day, from: day)))
                     .font(.subheadline.weight(isSelected || isToday ? .bold : .medium))
                     .foregroundStyle(isSelected || isToday ? accent : Color.primary)
-                Circle()
-                    .fill(expenses.isEmpty ? Color.clear : accent)
-                    .frame(width: 5, height: 5)
+                Text(count > 99 ? "99+" : String(count))
+                    .font(.caption2.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .padding(.horizontal, 4)
+                    .background(accent.opacity(0.13), in: Capsule())
+                    .foregroundStyle(accent)
+                    .opacity(count == 0 ? 0 : 1)
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: .infinity, minHeight: 44)
@@ -224,7 +246,9 @@ struct ExpenseListView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(ExpenseCalendar.dayLabel(day) + (isToday ? ", hôm nay" : ""))
-        .accessibilityValue(expenses.isEmpty ? "Chưa có khoản chi" : ExpenseCalendar.currency(ExpenseMonth.total(for: expenses)))
+        .accessibilityValue(count == 0
+            ? "Chưa có khoản chi"
+            : "\(count) khoản chi, \(ExpenseCalendar.currency(ExpenseMonth.total(for: expenses)))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -250,7 +274,7 @@ struct ExpenseListView: View {
             Text(ExpenseCalendar.dayLabel(selectedDay))
                 .font(.headline)
                 .foregroundStyle(.primary)
-            Text("Tổng chi ngày \(ExpenseCalendar.currency(ExpenseMonth.total(for: expenses)))")
+            Text("\(expenses.count) khoản chi · \(ExpenseCalendar.currency(ExpenseMonth.total(for: expenses)))")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(accent)
         }
@@ -258,17 +282,22 @@ struct ExpenseListView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func expenseRow(_ expense: Expense) -> some View {
-        Button {
+    private func expenseRow(_ expense: Expense, showsRoom: Bool = true) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return Button {
             editor = Editor(expense: expense, day: expense.day)
         } label: {
-            HStack(spacing: 12) {
+            layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(expense.title)
                         .foregroundStyle(.primary)
-                    Text(expense.room ?? "Chưa gán căn")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if showsRoom {
+                        Text(expense.room ?? "Chưa gán căn")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(ExpenseCalendar.currency(Decimal(expense.amount)))
@@ -312,5 +341,116 @@ struct ExpenseListView: View {
         let id = UUID()
         let expense: Expense?
         let day: Date
+    }
+}
+
+private struct ExpenseDaySelection: Hashable {
+    let day: Date
+    let filter: ExpenseRoomFilter
+}
+
+private struct ExpenseDayDetail<Row: View>: View {
+    @Query private var expenses: [Expense]
+    @State private var search = ""
+
+    let selection: ExpenseDaySelection
+    let accent: Color
+    let row: (Expense) -> Row
+
+    init(selection: ExpenseDaySelection, accent: Color, row: @escaping (Expense) -> Row) {
+        self.selection = selection
+        self.accent = accent
+        self.row = row
+
+        let start = selection.day
+        let end = start.addingTimeInterval(86_400) // Expense dates use midnight UTC.
+        _expenses = Query(
+            filter: #Predicate<Expense> { $0.day >= start && $0.day < end },
+            sort: [SortDescriptor(\Expense.createdAt, order: .reverse)]
+        )
+    }
+
+    var body: some View {
+        let dayExpenses = expenses.filter(selection.filter.includes)
+        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matches = term.isEmpty ? dayExpenses : dayExpenses.filter {
+            $0.title.localizedStandardContains(term)
+                || ($0.room ?? "Chưa gán căn").localizedStandardContains(term)
+        }
+        let groups = expenseGroups(matches)
+
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(ExpenseCalendar.dayLabel(selection.day))
+                        .font(.headline)
+                    Text("Tổng chi ngày")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(ExpenseCalendar.currency(ExpenseMonth.total(for: dayExpenses)))
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(accent)
+                        .monospacedDigit()
+                    if term.isEmpty {
+                        Text("\(dayExpenses.count) khoản chi")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Tìm thấy \(matches.count) / \(dayExpenses.count) khoản")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+
+            if groups.isEmpty {
+                Section {
+                    Text(term.isEmpty ? "Ngày này chưa có khoản chi." : "Không tìm thấy khoản chi phù hợp.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            ForEach(groups) { group in
+                Section {
+                    ForEach(group.expenses) { expense in
+                        row(expense)
+                    }
+                } header: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(group.name)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if selection.filter == .all {
+                            Text("\(group.expenses.count) khoản · \(ExpenseCalendar.currency(ExpenseMonth.total(for: group.expenses)))")
+                                .font(.subheadline)
+                                .foregroundStyle(accent)
+                        }
+                    }
+                    .textCase(nil)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("Khoản chi trong ngày")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Tìm nội dung hoặc căn trọ")
+    }
+
+    private func expenseGroups(_ expenses: [Expense]) -> [RoomGroup] {
+        let grouped = Dictionary(grouping: expenses) { ExpenseRoomFilter(room: $0.room) }
+        return grouped.map { key, group in
+            RoomGroup(id: key, name: group.first?.room ?? "Chưa gán căn", expenses: group)
+        }.sorted { left, right in
+            if left.id == .unassigned { return false }
+            if right.id == .unassigned { return true }
+            return left.name.compare(
+                right.name, options: [.numeric, .caseInsensitive], locale: ExpenseCalendar.locale
+            ) == .orderedAscending
+        }
+    }
+
+    private struct RoomGroup: Identifiable {
+        let id: ExpenseRoomFilter
+        let name: String
+        let expenses: [Expense]
     }
 }

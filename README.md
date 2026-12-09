@@ -4,7 +4,8 @@
 
 ## Sử dụng
 
-- Chọn ngày trên **Lịch chi phí**. Dấu chấm đánh dấu những ngày có khoản chi theo bộ lọc hiện tại.
+- Chọn ngày trên **Lịch chi phí**. Số trên ô lịch cho biết có bao nhiêu khoản chi theo bộ lọc hiện tại.
+- Khi một ngày có nhiều khoản, lịch hiện 3 khoản ghi gần nhất. Chọn **Xem cả … khoản chi** để xem danh sách theo căn, xem tổng từng căn và tìm theo nội dung hoặc tên căn.
 - Nhấn **Thêm khoản chi** rồi chọn hoặc nhập tên căn/phòng, nội dung và số tiền. Ngày chi mặc định là ngày đang chọn trên lịch.
 - Lọc theo một căn/phòng để xem các khoản chi và tổng chi ngày, tổng chi tháng của căn đó. Chọn **Tất cả căn / phòng** để xem tổng chung.
 - Chạm vào khoản chi để sửa hoặc vuốt sang trái để xóa. Khoản đã lưu từ phiên bản trước nằm ở mục **Chưa gán căn** cho đến khi bạn gán vào một căn/phòng.
