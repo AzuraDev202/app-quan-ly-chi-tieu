@@ -18,7 +18,7 @@
 
 ## Mở trên trình duyệt
 
-Phiên bản web (HTML/CSS/JavaScript) được đặt tại [docs/index.html](docs/index.html), với giao diện lịch, thêm/sửa/xóa và lọc khoản chi theo căn/phòng. Dữ liệu web được lưu riêng bằng localStorage trên từng trình duyệt, **không đồng bộ** với ứng dụng SwiftUI/SwiftData trên iPhone.
+Phiên bản web (HTML/CSS/JavaScript) được đặt tại [docs/index.html](docs/index.html), với giao diện lịch, thêm/sửa/xóa và lọc khoản chi theo căn/phòng. Bản web lưu dữ liệu theo tài khoản Supabase. Bản SwiftUI gốc vẫn lưu riêng bằng SwiftData.
 
 Khi GitHub Pages được kích hoạt từ **Settings → Pages → Build and deployment → Source: GitHub Actions**, website sẽ được triển khai tự động khi có commit mới trên nhánh `main`:
 
@@ -28,4 +28,13 @@ Khi GitHub Pages được kích hoạt từ **Settings → Pages → Build and d
 
 ### Tự động cập nhật phiên bản
 
-GitHub Actions đóng dấu commit SHA vào website và tạo `version.json` khi triển khai. Trang web đang mở kiểm tra phiên bản mỗi 30 giây, khi quay lại tab hoặc kết nối Internet trở lại. Nếu có phiên bản mới, trang tự tải lại sau khi đóng hộp thoại nhập khoản chi. Dữ liệu đã lưu trong localStorage không bị xóa. Cần mở phiên bản đã triển khai có tính năng này ít nhất một lần để nhận các lần cập nhật tiếp theo. Các thay đổi SwiftUI không tự chuyển thành tính năng web.
+GitHub Actions đóng dấu commit SHA vào website và tạo `version.json` khi triển khai. Trang web đang mở kiểm tra phiên bản mỗi 30 giây, khi quay lại tab hoặc kết nối Internet trở lại. Nếu có phiên bản mới, trang tự tải lại sau khi đóng hộp thoại nhập khoản chi. Dữ liệu đã lưu trong Supabase và dữ liệu cũ trong localStorage không bị xóa. Cần mở phiên bản đã triển khai có tính năng này ít nhất một lần để nhận các lần cập nhật tiếp theo. Các thay đổi SwiftUI không tự chuyển thành tính năng web.
+
+## Tài khoản và database online
+
+- Mở website, đăng ký bằng email và mật khẩu (ít nhất 8 ký tự), xác nhận email nếu được yêu cầu rồi đăng nhập.
+- Trong Supabase Authentication → URL Configuration, đặt Site URL và thêm Redirect URL là `https://azuradev202.github.io/app-quan-ly-chi-tieu/`.
+- Dữ liệu được lưu ở bảng `public.expenses`, được bảo vệ bằng RLS theo `user_id`. Website chỉ sử dụng publishable key.
+- Nhấn **Nhập dữ liệu cũ** để chuyển khoản chi localStorage của trình duyệt hiện tại vào tài khoản đã đăng nhập. Bản gốc được giữ lại; không nhập dữ liệu trên thiết bị dùng chung nếu không thuộc về bạn.
+- Web kiểm tra dữ liệu mới mỗi 15 giây khi tab hiển thị, hoặc khi nhấn Đồng bộ. Cần Internet để ghi dữ liệu.
+- Có thể mở website trên Safari iPhone, chọn Chia sẻ → Thêm vào màn hình chính để sử dụng cùng database. Bản SwiftUI gốc chưa tích hợp đồng bộ.
