@@ -15,3 +15,13 @@
 1. Mở `ChiTieu.xcodeproj` trong Xcode 15 trở lên trên máy Mac.
 2. Chọn scheme **ChiTieu** và một iPhone Simulator chạy iOS 17 trở lên, rồi nhấn **Run**.
 3. Khi chạy trên iPhone thật, chọn tài khoản Apple của bạn trong **Signing & Capabilities → Team**, chọn iPhone làm thiết bị đích và nhấn **Run**.
+
+## Mở trên trình duyệt
+
+Phiên bản web (HTML/CSS/JavaScript) được đặt tại [docs/index.html](docs/index.html), với giao diện lịch, thêm/sửa/xóa và lọc khoản chi theo căn/phòng. Dữ liệu web được lưu riêng bằng localStorage trên từng trình duyệt, **không đồng bộ** với ứng dụng SwiftUI/SwiftData trên iPhone.
+
+Khi GitHub Pages được kích hoạt từ **Settings → Pages → Build and deployment → Source: GitHub Actions**, website sẽ được triển khai tự động khi cập nhật thư mục `docs/` trên nhánh `main`:
+
+**[🌐 Mở ứng dụng quản lý chi tiêu](https://azuradev202.github.io/app-quan-ly-chi-tieu/)**
+
+> Lưu ý: Repository hiện ở chế độ private. Khả năng xuất bản GitHub Pages từ repo private tùy thuộc gói GitHub và cài đặt repository; cần bật Pages để liên kết trên hoạt động.
