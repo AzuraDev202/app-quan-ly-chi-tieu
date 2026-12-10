@@ -34,4 +34,44 @@ el('expenseForm').addEventListener('submit',e=>{e.preventDefault();const title=e
 el('addTop').onclick=()=>openEditor();el('addHere').onclick=()=>openEditor();el('cancel').onclick=()=>el('editor').close();el('prev').onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()-1,1);selected=dateKey(shown);render()};el('next').onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()+1,1);selected=dateKey(shown);render()};el('now').onclick=()=>{shown=new Date(today.getFullYear(),today.getMonth(),1);selected=dateKey(today);render()};el('roomFilter').onchange=render;el('search').oninput=render;refreshRooms();render();
 })();
 </script>
+
+<script>
+(() => {
+  'use strict';
+  // The deployment workflow replaces this token with the deployed commit SHA.
+  const current = '__DEPLOY_VERSION__';
+  if (!/^[a-f0-9]{40}$/.test(current)) return;
+  let pending = '', checking = false, reloading = false;
+  function applyUpdate() {
+    if (!pending || reloading || document.visibilityState !== 'visible' ||
+        document.getElementById('editor')?.open) return;
+    reloading = true;
+    const url = new URL(location.href);
+    url.searchParams.set('_v', pending);
+    location.replace(url.href);
+  }
+  async function check() {
+    if (checking || reloading || document.visibilityState !== 'visible') return;
+    checking = true;
+    try {
+      const url = new URL('version.json', document.baseURI);
+      url.searchParams.set('_t', String(Date.now()));
+      const response = await fetch(url, {cache: 'no-store'});
+      if (!response.ok) return;
+      const {version} = await response.json();
+      if (!/^[a-f0-9]{40}$/.test(version)) return;
+      pending = version !== current ? version : '';
+      applyUpdate();
+    } catch {
+      // Offline or deployment unavailable: retry on the next check.
+    } finally { checking = false; }
+  }
+  document.getElementById('editor')?.addEventListener('close', applyUpdate);
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('focus', check);
+  window.addEventListener('online', check);
+  setInterval(check, 30000);
+  check();
+})();
+</script>
 </body></html>
