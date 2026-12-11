@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Chi Tiêu – Quản lý căn trọ",
+  "short_name": "Chi Tiêu",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8ff",
+  "theme_color": "#faf8ff",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
