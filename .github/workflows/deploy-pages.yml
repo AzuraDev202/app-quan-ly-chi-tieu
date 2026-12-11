@@ -30,6 +30,13 @@ jobs:
         run: |
           sed -i "s/__DEPLOY_VERSION__/${GITHUB_SHA}/g" docs/index.html
           printf '{"version":"%s"}\n' "$GITHUB_SHA" > docs/version.json
+      - name: Generate PWA icons
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+          for size in 180 192 512; do
+            rsvg-convert -w "$size" -h "$size" docs/icons/icon.svg -o "docs/icons/icon-$size.png"
+          done
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
